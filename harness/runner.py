@@ -129,6 +129,20 @@ def main():
                                       or (final_master and final_master.name != master.name)),
         })
 
+        # Validity contract: a run that did not exercise the scenario must not enter the
+        # aggregates as if it had. Tested harness code cannot catch these — they are
+        # runtime properties of the system under fault.
+        checks = {
+            "warmup-acked": summary.get("acked_pre_partition", 0) > 0,
+            "post-heal-acked": summary.get("acked_post_heal", 0) > 0,
+            "failover-confirmed": summary["failover_happened"],
+        }
+        summary["valid"] = all(checks.values())
+        summary["validity_failures"] = sorted(k for k, ok in checks.items() if not ok)
+        if not summary["valid"]:
+            log(f"!! RUN INVALID ({', '.join(summary['validity_failures'])}); "
+                f"excluded from aggregation")
+
         wl.dump(os.path.join(outdir, "history.jsonl"))
         with open(os.path.join(outdir, "events.jsonl"), "w") as f:
             for t, kind, detail in nem.events + [(t, k, d) for (t, k, d) in log_sink]:

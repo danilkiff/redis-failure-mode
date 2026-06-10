@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import threading
 import time
 
@@ -197,10 +198,18 @@ def main():
         window = max(1e-6, t_mark - t_first)
         thr = len(acked_before) / window
 
-        crashdev("replay", args.upto, "CRASH")
+        rep = crashdev("replay", args.upto, "CRASH")
+        m = re.search(r"\{.*\}", rep.stdout or "", re.S)
+        replay_info = json.loads(m.group(0)) if m else {}
         store["start"](store["image"], recover, REPLAY_MNT, args.config)
         survivors = store["survivors"]()
 
+        # Validity contract: a replay that missed the mark replays the whole log and
+        # silently under-reports loss; a run with no acks measured nothing.
+        checks = {
+            "mark-found": bool(replay_info.get("mark_found")),
+            "writes-acked": len(acked_before) > 0,
+        }
         lost = acked_before - survivors
         summary = {
             "scenario": scenario, "store": args.store, "config": args.config, "upto": args.upto,
@@ -212,8 +221,15 @@ def main():
             "throughput_ops_s": round(thr, 1),
             "est_seconds_lost": round(len(lost) / max(1e-6, thr), 3),
             "write_window_s": round(window, 2),
+            "replay": {k: replay_info.get(k) for k in
+                       ("writes_applied", "cutoff_index", "last_flush_index", "mark_found")},
+            "valid": all(checks.values()),
+            "validity_failures": sorted(k for k, ok in checks.items() if not ok),
             "lost_sample": sorted(lost)[:15],
         }
+        if not summary["valid"]:
+            print(f"!! RUN INVALID ({', '.join(summary['validity_failures'])}); "
+                  f"excluded from aggregation", flush=True)
         with open(os.path.join(outdir, "summary.json"), "w") as f:
             json.dump(summary, f, indent=2)
         with open(os.path.join(outdir, "config.json"), "w") as f:

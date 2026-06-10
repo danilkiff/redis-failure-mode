@@ -34,15 +34,19 @@ def analyze(records, final_set, t_partition=None, t_heal=None):
 
     phases = {}
     if t_partition is not None and t_heal is not None:
+        acked_pre = acked_in = acked_post = 0
         by_phase = Counter()
-        acked_in_window = 0
         last_lost_t = None
         for r in records:
             if r["status"] != "ok":
                 continue
             t = r["t1"]
-            if t_partition <= t <= t_heal:
-                acked_in_window += 1
+            if t < t_partition:
+                acked_pre += 1
+            elif t <= t_heal:
+                acked_in += 1
+            else:
+                acked_post += 1
             if r["member"] not in lost:
                 continue
             if t < t_partition:
@@ -53,7 +57,9 @@ def analyze(records, final_set, t_partition=None, t_heal=None):
                 by_phase["post"] += 1
                 last_lost_t = t if last_lost_t is None else max(last_lost_t, t)
         phases = {
-            "acked_in_partition_window": acked_in_window,
+            "acked_pre_partition": acked_pre,
+            "acked_in_partition_window": acked_in,
+            "acked_post_heal": acked_post,
             "lost_pre_partition": by_phase["pre"],
             "lost_in_partition": by_phase["during"],
             "lost_post_heal": by_phase["post"],
