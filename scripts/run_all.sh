@@ -46,7 +46,7 @@ runf valkey           --store valkey $FO
 runf keydb            --store keydb  $FO
 runf etcd             --store etcd   $FO --ready-timeout 60
 runf zookeeper        --store zookeeper --pinned 2 --routed 4 --partition-after 6 --partition-secs 9 --post-heal-settle 10 --ready-timeout 100
-runf consul           --store consul    --pinned 2 --routed 6 --partition-after 6 --partition-secs 9 --post-heal-settle 12 --ready-timeout 80
+runf consul           --store consul    --pinned 2 --routed 4 --partition-after 6 --partition-secs 9 --post-heal-settle 12 --ready-timeout 80
 
 # --- single-node crash / power loss --------------------------------------------
 runc redis everysec --duration 12 --writers 6

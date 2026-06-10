@@ -3,6 +3,11 @@
 3 server nodes, bootstrap-expect 3. Set workload maps onto KV keys ``<key>/<member>``
 (PUT to add, GET ?keys to read). A Consul KV write returns ``true`` only once committed by a
 quorum, so a client pinned to an isolated old leader gets an error, never an ack.
+
+Servers run with ``raft_multiplier = 1`` — the production value Consul documents. The
+shipped dev-oriented default of 5 stretches Raft timeouts so far that leader election does
+not complete within a short partition (measured: zero acked writes in a 9 s window), which
+would say nothing about the acknowledgement contract under test.
 """
 from __future__ import annotations
 
@@ -102,7 +107,8 @@ class ConsulAdapter(StoreAdapter):
         for n in self._nodes:
             cmd = ["agent", "-server", "-bootstrap-expect=3",
                    f"-node={n.name}", f"-bind={n.ip}", "-client=0.0.0.0",
-                   "-data-dir=/consul/data", "-disable-host-node-id", "-log-level=warn"]
+                   "-data-dir=/consul/data", "-disable-host-node-id", "-log-level=warn",
+                   "-hcl=performance { raft_multiplier = 1 }"]
             for peer in self._nodes:
                 cmd.append(f"-retry-join={peer.ip}")
             run_container(n.container, self.image, n.ip, command=cmd)
