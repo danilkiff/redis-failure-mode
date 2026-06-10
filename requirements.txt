@@ -2,3 +2,4 @@
 redis>=5.0,<6           # Redis / Valkey / KeyDB client (RESP, sentinel support)
 kazoo>=2.9              # ZooKeeper client (native binary protocol)
 requests>=2.31          # etcd v3 gRPC-gateway HTTP API and Consul HTTP API
+pytest>=8.0             # harness self-tests (tests/)
