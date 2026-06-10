@@ -35,10 +35,13 @@ raise on anything else.
 |---|---|---|
 | acked-write loss | `{acked} − {final state}`, per member | [`checker.py`](harness/checker.py) |
 | loss by phase | each lost ack classified against the partition/heal instants | [`checker.py`](harness/checker.py), instants from [`nemesis.py`](harness/nemesis.py) events |
-| majority kept serving | count of acks inside the partition window | `acked_in_partition_window` in [`checker.py`](harness/checker.py) |
+| service through the fault | acks counted before, inside and after the partition window | [`checker.py`](harness/checker.py) |
 | failover occurred | leader re-query during and after the partition (auxiliary; one snapshot) | [`runner.py`](harness/runner.py) |
 | power loss is honest | block-device log replayed to the crash mark; `fsync`'d data survives, the unflushed tail does not | [`replay_log.py`](harness/replay_log.py) + [`crashdev.sh`](scripts/crashdev.sh) |
 | client-type attribution | every op records writer role (pinned / routed) and target | [`workload.py`](harness/workload.py) |
+| the run was valid | per-run validity contract; invalid runs marked and excluded | [`runner.py`](harness/runner.py), [`crash_runner.py`](harness/crash_runner.py) |
+| the measurement code is right | unit suite against synthetic histories and synthesized dm-log-writes images | [`tests/`](tests/) |
+| the assumptions about stores hold | box-marked integration: reader completeness, nemesis connectivity, fsync reference | [`tests/test_box_integration.py`](tests/test_box_integration.py) |
 
 ## Fault model (identical across stores)
 
@@ -68,28 +71,65 @@ drops block writes after the last `fsync` boundary. The primitive is validated o
 reference workload: an `fsync`'d write before the mark survives, a write after it is
 gone, and the replayed filesystem passes `fsck`.
 
-## The comparison contract
+## Validity contract
 
-"Other stores don't have this problem" is made precise as: **under the identical fault
-model, do they lose acknowledged writes?**
+Tested harness code cannot catch a run that failed to exercise the scenario — a
+partition shorter than the store's election time, a client whose session silently died,
+a replay that missed its mark. These are runtime properties of the system under fault,
+so every run asserts them about itself and records the verdict in `summary.json`
+(`valid`, `validity_failures`):
 
-For consensus stores (etcd, ZooKeeper, Consul — Raft/ZAB), a client pinned to the
-partitioned old leader cannot get a write committed without quorum, so the write is
-**never acknowledged** — a failed op, not a lost one. The majority side keeps serving,
-and the harness measures that directly: acks counted inside the partition window, per
-run. The difference is the **acknowledgement contract** — these systems refuse to ack
-what they cannot durably commit; Redis acks optimistically.
+| run type | a run is valid only if |
+|---|---|
+| failover | acks before the partition (warmup worked), acks after heal (cluster recovered, the final read is meaningful), failover confirmed by the control plane |
+| crash | the replay found its mark (a missed mark replays the whole log and silently under-reports loss), and at least one write was acked |
 
-Stated caveats rather than hidden ones:
+[`analysis/tables.sh`](analysis/tables.sh) excludes invalid runs from every aggregate
+and lists them in a dedicated section. Runs recorded before the contract existed were
+backfilled from their operation histories (failover) or are treated as valid (crash;
+their loss numbers are internally consistent with found marks).
 
-- Redis is an AP-leaning, latency-optimised store; etcd/ZooKeeper/Consul are CP
-  coordination stores. The comparison is fair *for the property under test* (a durably
-  acked write survives a single fault), not a claim of interchangeability; the throughput
-  cost of safety is reported alongside.
-- Config is matched where it affects the property. Consul runs with the
-  production-documented `raft_multiplier = 1`: the dev-oriented default of 5 stretches
-  election timeouts past the partition window (measured: zero in-window acks), which
-  would test the demo config rather than the contract.
+## Testing
+
+The trust chain is: unit-tested measurement code → integration-tested store/kernel
+assumptions → per-run validity contract. Control-group runs against stores expected to
+show zero loss are not part of it (see Scope below).
+
+- **Unit** (`pytest -q`, anywhere, stdlib only): `checker` against synthetic histories
+  with known answers, in both error directions — fabricating loss and hiding it — plus
+  the phase split and its boundary cases; `workload` bookkeeping against a deterministic
+  fake adapter (statuses, global member uniqueness, frozen history after stop);
+  `replay_log` against byte-exact synthesized dm-log-writes images (replay to mark,
+  `last-flush` cutoff, missing mark, the lazily-written zero superblock region).
+- **Integration** (`RFM_BOX=1 pytest -q -m box`, on the lab box): a reader returns
+  *every* acked member at scale against a live cluster (a truncating read would
+  fabricate losses — a mock would happily encode that assumption wrong); the nemesis
+  cuts node↔node links both ways while leaving the majority side and the host↔node path
+  intact, and heals back; the power-loss pipeline keeps an `fsync`'d file written before
+  the mark and drops an unflushed one.
+
+## Scope: why no AP-vs-CP comparison
+
+The repo also contains adapters and runs for etcd, ZooKeeper and Consul under the
+identical nemesis. They are **appendix data, not part of the findings**: a CP store
+refusing acks during a partition is its acknowledgement contract working as specified,
+so a cross-class loss table ranks design sheets, not implementations. The original
+motive for running them — a negative control for the harness — is served better by the
+test suite and the validity contract above: tests catch both error directions and run
+in seconds, control runs catch one direction and cost cluster time.
+
+What the appendix data shows, for the record (full tables in
+[results/analysis/tables.md](results/analysis/tables.md)): zero acked-write loss in
+every run, with the majority side serving inside the partition window (etcd 2,559,
+ZooKeeper 1,714, Consul 452 acks on average, re-election 3/3). Provenance: Consul runs
+use the production-documented `raft_multiplier = 1` — with the dev-oriented default of
+5 it does not elect within a 9 s partition (measured: zero in-window acks); the
+ZooKeeper client needed session recreation after a failed op (a kazoo session that died
+with the old leader otherwise stays silent for the rest of the run). Both earlier
+series were replaced; the history is in `results/run_all.log` and git.
+
+Redis-family caveats stated rather than hidden:
+
 - Valkey and KeyDB share Redis's architecture; the test verifies whether the forks
   changed the failover loss (they did not).
 - Redis `WAIT` and `min-replicas-to-write` narrow the window but do not close it; the
@@ -116,14 +156,15 @@ Stated caveats rather than hidden ones:
 | `crash_runner.py` | single-node power-loss scenario on a `dm-log-writes` device                 |
 | `replay_log.py`   | replays a dm-log-writes log up to a mark                                    |
 | `runner.py`       | runs a failover scenario, writes `results/<ts>/`                            |
+| `tests/`          | unit suite (run anywhere) + box-marked integration suite                    |
 
 ## Reproducibility
 
 Every run writes, under `results/<timestamp>-<scenario>/`: the scenario config, the full
 operation history (`history.jsonl`), the nemesis event log (`events.jsonl`), the final
-store state, and `summary.json` (the loss counts and phase split).
-[`analysis/tables.sh`](analysis/tables.sh) (duckdb) aggregates the summaries into the
-markdown tables embedded in findings.md.
+store state, and `summary.json` (the loss counts, phase split and validity verdict).
+[`analysis/tables.sh`](analysis/tables.sh) (duckdb) aggregates the valid runs into the
+markdown tables embedded in findings.md and lists the excluded ones.
 
 ## Sources
 
