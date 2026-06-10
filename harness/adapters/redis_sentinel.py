@@ -114,7 +114,7 @@ class _SentinelReader(Reader):
 class RedisSentinelAdapter(StoreAdapter):
     name = "redis"
 
-    def __init__(self, image="redis:7-alpine", variant="default", display_name=None,
+    def __init__(self, image="redis:7.4.9-alpine", variant="default", display_name=None,
                  quorum=2, down_after_ms=1500, failover_timeout_ms=6000,
                  min_replicas_to_write=0, server_bin="redis-server",
                  sentinel_bin="redis-sentinel"):

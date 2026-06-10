@@ -90,7 +90,7 @@ class _ConsulReader(Reader):
 class ConsulAdapter(StoreAdapter):
     name = "consul"
 
-    def __init__(self, image="hashicorp/consul:1.20", variant="default"):
+    def __init__(self, image="hashicorp/consul:1.20.6", variant="default"):
         super().__init__(variant=variant, display_name="consul")
         self.image = image
         self._nodes = [Node(f"consul-{i+1}", f"rfm-consul-{i+1}", ip, HTTP_PORT, "node")

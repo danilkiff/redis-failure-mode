@@ -173,7 +173,8 @@ What the numbers say:
 - **Loss rate depends on run shape.** 35% is ~45,000 losses with an 8 s partition in a
   ~26 s run; stretch the run and the percentage drops while the losses stay. The
   invariants are the absolute loss, its phase attribution, and the mechanism.
-- **Versions:** redis 7.4, valkey 8, keydb 6.3.4.
+- **Versions:** redis 7.4.9, valkey 8.1.8, keydb 6.3.4 — image tags pinned to these
+  exact versions in the adapters and `scripts/setup_box.sh`.
 
 ---
 

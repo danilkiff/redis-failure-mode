@@ -107,7 +107,7 @@ class _ZkReader(Reader):
 class ZooKeeperAdapter(StoreAdapter):
     name = "zookeeper"
 
-    def __init__(self, image="zookeeper:3.9", variant="default"):
+    def __init__(self, image="zookeeper:3.9.5", variant="default"):
         super().__init__(variant=variant, display_name="zookeeper")
         self.image = image
         self._nodes = [Node(f"zk-{i+1}", f"rfm-zk-{i+1}", ip, CLIENT_PORT, "node")

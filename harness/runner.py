@@ -23,9 +23,9 @@ def get_adapter(store, variant, min_replicas=0):
     if store in ("redis", "valkey", "keydb"):
         from .adapters.redis_sentinel import RedisSentinelAdapter
         cfg = {
-            "redis":  dict(image="redis:7-alpine",        server_bin="redis-server",  sentinel_bin="redis-sentinel"),
-            "valkey": dict(image="valkey/valkey:8-alpine", server_bin="valkey-server", sentinel_bin="valkey-sentinel"),
-            "keydb":  dict(image="eqalpha/keydb:latest",   server_bin="keydb-server",  sentinel_bin="keydb-sentinel"),
+            "redis":  dict(image="redis:7.4.9-alpine",            server_bin="redis-server",  sentinel_bin="redis-sentinel"),
+            "valkey": dict(image="valkey/valkey:8.1.8-alpine",    server_bin="valkey-server", sentinel_bin="valkey-sentinel"),
+            "keydb":  dict(image="eqalpha/keydb:x86_64_v6.3.4",   server_bin="keydb-server",  sentinel_bin="keydb-sentinel"),
         }[store]
         return RedisSentinelAdapter(display_name=store, variant=variant,
                                     min_replicas_to_write=min_replicas, **cfg)

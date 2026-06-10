@@ -140,7 +140,7 @@ def etcd_survivors():
 
 
 STORES = {
-    "redis":  dict(image="redis:7-alpine", writer=redis_writer, start=redis_start,
+    "redis":  dict(image="redis:7.4.9-alpine", writer=redis_writer, start=redis_start,
                    survivors=redis_survivors, configs=list(REDIS_CFG)),
     "etcd":   dict(image="quay.io/coreos/etcd:v3.5.17", writer=etcd_writer, start=etcd_start,
                    survivors=etcd_survivors, configs=["wal"]),

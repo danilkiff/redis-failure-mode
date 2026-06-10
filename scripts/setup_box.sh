@@ -29,16 +29,16 @@ PULL="${1:-core}"
 pull() { echo "  pull $1"; docker pull -q "$1" >/dev/null 2>&1 || echo "  WARN: pull failed for $1"; }
 case "$PULL" in
   core)
-    pull redis:7-alpine
-    pull valkey/valkey:8-alpine
+    pull redis:7.4.9-alpine
+    pull valkey/valkey:8.1.8-alpine
     ;;
   all)
-    pull redis:7-alpine
-    pull valkey/valkey:8-alpine
-    pull eqalpha/keydb:latest
+    pull redis:7.4.9-alpine
+    pull valkey/valkey:8.1.8-alpine
+    pull eqalpha/keydb:x86_64_v6.3.4
     pull quay.io/coreos/etcd:v3.5.17
-    pull zookeeper:3.9
-    pull hashicorp/consul:1.20
+    pull zookeeper:3.9.5
+    pull hashicorp/consul:1.20.6
     ;;
   none) : ;;
 esac

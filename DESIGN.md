@@ -121,8 +121,9 @@ in seconds, control runs catch one direction and cost cluster time.
 What the appendix data shows, for the record (full tables in
 [results/analysis/tables.md](results/analysis/tables.md)): zero acked-write loss in
 every run, with the majority side serving inside the partition window (etcd 2,559,
-ZooKeeper 1,714, Consul 452 acks on average, re-election 3/3). Provenance: Consul runs
-use the production-documented `raft_multiplier = 1` — with the dev-oriented default of
+ZooKeeper 1,714, Consul 452 acks on average, re-election 3/3). Provenance: etcd 3.5.17,
+ZooKeeper 3.9.5, Consul 1.20.6 (image tags pinned in the adapters); Consul runs use
+the production-documented `raft_multiplier = 1` — with the dev-oriented default of
 5 it does not elect within a 9 s partition (measured: zero in-window acks); the
 ZooKeeper client needed session recreation after a failed op (a kazoo session that died
 with the old leader otherwise stays silent for the rest of the run). Both earlier
