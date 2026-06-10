@@ -1,0 +1,123 @@
+{
+  "failover": [
+    {
+      "label": "redis",
+      "n": 3,
+      "lost": 44936.333333333336,
+      "lost_min": 44756,
+      "lost_max": 45105,
+      "acked": 127167.0,
+      "loss_rate": 0.35336666666666666,
+      "failed": 1914.6666666666667,
+      "failover": true
+    },
+    {
+      "label": "redis/minrepl1",
+      "n": 3,
+      "lost": 29405.333333333332,
+      "lost_min": 28822,
+      "lost_max": 30459,
+      "acked": 92690.33333333333,
+      "loss_rate": 0.3174333333333333,
+      "failed": 24574.333333333332,
+      "failover": true
+    },
+    {
+      "label": "valkey",
+      "n": 3,
+      "lost": 44974.666666666664,
+      "lost_min": 44909,
+      "lost_max": 45094,
+      "acked": 127006.66666666667,
+      "loss_rate": 0.3541,
+      "failed": 1902.0,
+      "failover": true
+    },
+    {
+      "label": "keydb",
+      "n": 3,
+      "lost": 44842.333333333336,
+      "lost_min": 44777,
+      "lost_max": 44955,
+      "acked": 127140.66666666667,
+      "loss_rate": 0.3527,
+      "failed": 1952.0,
+      "failover": true
+    },
+    {
+      "label": "etcd",
+      "n": 3,
+      "lost": 0.0,
+      "lost_min": 0,
+      "lost_max": 0,
+      "acked": 10143.666666666666,
+      "loss_rate": 0.0,
+      "failed": 12.0,
+      "failover": true
+    },
+    {
+      "label": "zookeeper",
+      "n": 3,
+      "lost": 0.0,
+      "lost_min": 0,
+      "lost_max": 0,
+      "acked": 5455.666666666667,
+      "loss_rate": 0.0,
+      "failed": 77949.33333333333,
+      "failover": true
+    },
+    {
+      "label": "consul",
+      "n": 3,
+      "lost": 0.0,
+      "lost_min": 0,
+      "lost_max": 0,
+      "acked": 2295.3333333333335,
+      "loss_rate": 0.0,
+      "failed": 2476.0,
+      "failover": true
+    }
+  ],
+  "crash": [
+    {
+      "label": "redis/everysec",
+      "n": 3,
+      "lost": 8434.666666666666,
+      "acked": 213632.66666666666,
+      "survivors": 205198.0,
+      "loss_rate": 0.0395,
+      "thr": 17801.566666666666,
+      "secs": 0.4736666666666667
+    },
+    {
+      "label": "redis/always",
+      "n": 3,
+      "lost": 0.0,
+      "acked": 2781.3333333333335,
+      "survivors": 2783.3333333333335,
+      "loss_rate": 0.0,
+      "thr": 232.0,
+      "secs": 0.0
+    },
+    {
+      "label": "redis/rdb",
+      "n": 3,
+      "lost": 213467.33333333334,
+      "acked": 213467.33333333334,
+      "survivors": 0.0,
+      "loss_rate": 1.0,
+      "thr": 17787.0,
+      "secs": 12.001333333333335
+    },
+    {
+      "label": "etcd/wal",
+      "n": 3,
+      "lost": 0.0,
+      "acked": 4693.666666666667,
+      "survivors": 4699.333333333333,
+      "loss_rate": 0.0,
+      "thr": 391.40000000000003,
+      "secs": 0.0
+    }
+  ]
+}
