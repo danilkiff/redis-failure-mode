@@ -51,6 +51,10 @@ def _fourletter(ip, port, cmd, timeout=2.0) -> str:
 
 
 class _ZkWriter(Writer):
+    """One kazoo session; never retries an op (an add either acks or raises), but a failed
+    op tears the session down so the next attempt starts a fresh one — otherwise a session
+    that died with the old leader stays dead and the writer goes silent for the whole run."""
+
     def __init__(self, hosts):
         self.hosts = hosts
         self.zk = None
@@ -66,8 +70,14 @@ class _ZkWriter(Writer):
             self._root = root
 
     def add(self, key, member):
-        self._ensure(key)
-        self.zk.create(f"/{key}/{member}", b"")
+        try:
+            self._ensure(key)
+            self.zk.create(f"/{key}/{member}", b"")
+        except Exception:
+            self.close()
+            self.zk = None
+            self._root = None
+            raise
 
     def close(self):
         if self.zk is not None:
