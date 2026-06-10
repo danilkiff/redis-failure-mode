@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 
-from .lab import Node, docker, sudo
+from .lab import sudo
 
 CHAIN = "RFM"
 
@@ -75,28 +75,3 @@ class Nemesis:
             self._record("heal", "")
             self.log("[nemesis] healed")
         self._partitioned = False
-
-    # -- process faults ---------------------------------------------------------
-    def kill(self, node, signal="KILL"):
-        docker("kill", f"--signal={signal}", node.container, check=False)
-        self._record("kill", f"{node.name}/{signal}")
-        self.log(f"[nemesis] kill {node.name} ({signal})")
-
-    def stop(self, node, t=0):
-        docker("stop", "-t", str(t), node.container, check=False)
-        self._record("stop", node.name)
-
-    def start(self, node):
-        docker("start", node.container, check=False)
-        self._record("start", node.name)
-        self.log(f"[nemesis] start {node.name}")
-
-    def pause(self, node):
-        docker("pause", node.container, check=False)
-        self._record("pause", node.name)
-        self.log(f"[nemesis] pause {node.name}")
-
-    def resume(self, node):
-        docker("unpause", node.container, check=False)
-        self._record("resume", node.name)
-        self.log(f"[nemesis] resume {node.name}")
