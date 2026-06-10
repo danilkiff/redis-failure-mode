@@ -1,16 +1,21 @@
 {
-  "acked_writes": 8403,
-  "final_set_size": 8409,
+  "acked_writes": 12539,
+  "final_set_size": 12544,
   "lost_acked_writes": 0,
   "loss_rate": 0.0,
-  "failed_ops": 58159,
-  "failed_but_present": 6,
+  "failed_ops": 13,
+  "failed_but_present": 5,
   "acked_by_role": {
-    "routed": 7185,
-    "pinned": 1218
+    "pinned": 3090,
+    "routed": 9449
   },
   "lost_by_role": {},
   "lost_by_target": {},
+  "acked_in_partition_window": 1738,
+  "lost_pre_partition": 0,
+  "lost_in_partition": 0,
+  "lost_post_heal": 0,
+  "last_loss_after_heal_s": null,
   "lost_sample": [],
   "scenario": "zookeeper-failover-default",
   "store": "zookeeper",
