@@ -33,7 +33,6 @@ passwordless `sudo` for the network/crash fault injection. See `scripts/setup_bo
 
 ```
 harness/        the lab: lab.py, nemesis.py, workload.py, checker.py, runner.py, adapters/
-scenarios/      declarative scenario configs
-analysis/       plots + summary tables from results/
-results/        per-run output (gitignored)
+analysis/       tables.sh — aggregate result tables from results/ (needs the duckdb CLI)
+results/        per-run summary/config/events/final state (committed; raw histories gitignored)
 ```
