@@ -17,6 +17,11 @@
     "routed": 11295,
     "redis-master": 33810
   },
+  "acked_in_partition_window": 41108,
+  "lost_pre_partition": 2178,
+  "lost_in_partition": 24104,
+  "lost_post_heal": 18823,
+  "last_loss_after_heal_s": 10.97,
   "lost_sample": [
     "w0-10000",
     "w0-10001",
