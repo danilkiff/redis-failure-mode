@@ -2,5 +2,7 @@
 __pycache__/
 *.pyc
 .DS_Store
-# raw op histories are large and regenerable; the committed snapshots are gzipped
+# raw and gzipped op histories stay on disk but out of git (regenerate via the harness);
+# rendered figures in results/analysis are tracked
 results/**/history.jsonl
+results/**/*.gz
