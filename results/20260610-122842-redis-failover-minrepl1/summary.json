@@ -17,7 +17,9 @@
     "redis-master": 17580,
     "routed": 11355
   },
+  "acked_pre_partition": 10861,
   "acked_in_partition_window": 41285,
+  "acked_post_heal": 41353,
   "lost_pre_partition": 2174,
   "lost_in_partition": 24218,
   "lost_post_heal": 2543,
@@ -45,5 +47,7 @@
   "initial_leader": "redis-master",
   "leader_during_partition": "redis-replica-2",
   "final_leader": "redis-replica-2",
-  "failover_happened": true
+  "failover_happened": true,
+  "valid": true,
+  "validity_failures": []
 }

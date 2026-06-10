@@ -11,7 +11,9 @@
   },
   "lost_by_role": {},
   "lost_by_target": {},
+  "acked_pre_partition": 2464,
   "acked_in_partition_window": 2459,
+  "acked_post_heal": 5131,
   "lost_pre_partition": 0,
   "lost_in_partition": 0,
   "lost_post_heal": 0,
@@ -23,5 +25,7 @@
   "initial_leader": "etcd-1",
   "leader_during_partition": "etcd-3",
   "final_leader": "etcd-3",
-  "failover_happened": true
+  "failover_happened": true,
+  "valid": true,
+  "validity_failures": []
 }

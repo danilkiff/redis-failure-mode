@@ -11,7 +11,9 @@
   },
   "lost_by_role": {},
   "lost_by_target": {},
+  "acked_pre_partition": 714,
   "acked_in_partition_window": 451,
+  "acked_post_heal": 932,
   "lost_pre_partition": 0,
   "lost_in_partition": 0,
   "lost_post_heal": 0,
@@ -23,5 +25,7 @@
   "initial_leader": "consul-2",
   "leader_during_partition": "consul-3",
   "final_leader": "consul-3",
-  "failover_happened": true
+  "failover_happened": true,
+  "valid": true,
+  "validity_failures": []
 }

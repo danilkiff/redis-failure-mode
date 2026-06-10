@@ -11,7 +11,9 @@
   },
   "lost_by_role": {},
   "lost_by_target": {},
+  "acked_pre_partition": 3709,
   "acked_in_partition_window": 1661,
+  "acked_post_heal": 6571,
   "lost_pre_partition": 0,
   "lost_in_partition": 0,
   "lost_post_heal": 0,
@@ -23,5 +25,7 @@
   "initial_leader": "zk-2",
   "leader_during_partition": "zk-3",
   "final_leader": "zk-3",
-  "failover_happened": true
+  "failover_happened": true,
+  "valid": true,
+  "validity_failures": []
 }
