@@ -1,86 +1,86 @@
-# Ненадёжность Redis как KV-хранилища в режимах отказа
+# Findings: acknowledged-write loss under failure
 
-Экспериментальная проверка с расширением на сопоставимые KV-хранилища.
-Стенд, исходники и сырые данные — в этом репозитории; методология — в [DESIGN.md](DESIGN.md).
+Measured on the lab in this repository; method and fault model in [DESIGN.md](DESIGN.md).
+Raw per-run data in `results/`; every table below regenerates from it via
+`analysis/tables.sh`.
 
 ---
 
-## Главный вывод
+## Verdict
 
-При типовых конфигурациях Redis **подтверждает клиенту записи (`OK`), которые затем
-теряются** — в двух независимых классах отказов. Это измерено, а не постулировано. Под
-идентичной моделью отказов строго консистентные хранилища (etcd, ZooKeeper, Consul) **не
-теряют ни одной подтверждённой записи**; форки Redis (Valkey, KeyDB) наследуют дефект
-полностью.
+Under typical configurations Redis **acknowledges writes (`OK` to the client) that are
+subsequently lost**, in two independent failure classes. Under the identical fault model
+the strongly consistent stores (etcd, ZooKeeper, Consul) **lose zero acknowledged
+writes**; the Redis forks (Valkey, KeyDB) inherit the loss in full.
 
-| класс отказа | Redis (типовая конфигурация) | etcd / ZooKeeper / Consul |
+| failure class | Redis (typical config) | etcd / ZooKeeper / Consul |
 |---|---|---|
-| Failover при сетевом разделении | теряет **~45 000** подтверждённых записей (**35 %**) | **0** |
-| Крах узла / потеря питания (`everysec`) | теряет **~8 400** записей (**≈0,5 с**) | **0** |
-| Крах узла, RDB без снапшота | теряет **100 %** подтверждённого | **0** |
+| failover during a network partition | loses **~45,000** acked writes (**35%**) | **0** |
+| node crash / power loss (`everysec`) | loses **~8,400** writes (**≈0.5 s**) | **0** |
+| node crash, RDB with no snapshot | loses **100%** of acked writes | **0** |
 
-Разница — не «магия» более надёжных систем, а **контракт подтверждения**: они отказываются
-подтверждать то, что не могут безопасно зафиксировать, тогда как Redis подтверждает
-оптимистично. За это они платят пропускной способностью (см. §4–5).
+The difference is the **acknowledgement contract**, not implementation quality: the
+consensus stores refuse to acknowledge what they cannot durably commit, Redis
+acknowledges optimistically. They pay for the contract in throughput (§4–5).
 
 ---
 
-## 1. Что именно проверяли
+## 1. What is measured
 
-**Тезис под проверкой:** клиент получает `OK`, а данные затем исчезают.
+**Thesis under test:** the client receives `OK`, the data is gone afterwards.
 
-**Метрика (одна на всё):** число **подтверждённых, но потерянных записей** — членов, которые
-хранилище положительно подтвердило и которых нет в финальном состоянии после устранения
-отказа. Это сильнейшее определение «ненадёжности»: успех был обещан, данных нет.
+**The single metric:** the count of **acknowledged-but-lost writes** — members the store
+positively acknowledged that are absent from the final state after the fault heals. The
+strongest definition of unreliability: success was promised, the data is missing.
 
-**Модель «множества».** Каждый писатель добавляет глобально-уникальные члены; потеря
-сводится к точному целому числу:
+**The set model.** Each writer adds globally-unique members, so loss reduces to an exact
+integer:
 
 ```
-потеряно = {члены, подтверждённые клиенту} − {члены, оставшиеся после отказа}
+lost = {members acked to a client} − {members present after the fault heals}
 ```
 
-Модель одинаково ложится на все СУБД: `SADD`/`SMEMBERS` у Redis; уникальный ключ под
-префиксом у etcd и Consul; персистентный znode у ZooKeeper.
+The model maps onto every store identically: `SADD`/`SMEMBERS` for Redis; a unique key
+under a prefix for etcd and Consul; a persistent znode for ZooKeeper.
 
 ---
 
-## 2. Стенд и модель отказов
+## 2. Testbed and fault model
 
-Один Linux-бокс (Ubuntu 24.04, ядро 6.17, 32 CPU / 125 ГБ). Каждый узел кластера — контейнер
-со статическим IP в выделенной сети `rfm-net`. Клиент нагрузки работает на хосте и обращается
-к узлам напрямую. Все три типа отказов применяются **идентично ко всем хранилищам**.
+One Linux box (Ubuntu 24.04, kernel 6.17, 32 CPU / 125 GB). Every cluster node is a
+container with a static IP on a dedicated network; the workload client runs on the host
+and talks to nodes directly. All fault types apply **identically to every store**.
 
-- **Сетевое разделение.** Чистый двунаправленный сброс пакетов между группами узлов через
-  `iptables` **внутри сетевого namespace каждого контейнера** (`nsenter`). Хост остаётся
-  связан с *каждым* узлом — это моделирует клиентов, застрявших по обе стороны разрыва, и не
-  трогает firewall хоста.
-- **Крах процесса.** `docker kill -SIGKILL`.
-- **Потеря питания** (тесты долговечности). Честный примитив на `dm-log-writes`: ядро
-  логирует каждую блочную запись и каждую границу flush/FUA (`fsync`); мы **проигрываем лог
-  до отметки в момент краха**, восстанавливая ровно то состояние диска, которое оставила бы
-  потеря питания. Данные, которые так и не дошли до блочного уровня (например, неотфсинканный
-  хвост AOF в page cache), просто отсутствуют в логе и не появляются в восстановленном образе.
-  **`kill -9` для этого непригоден**: page cache переживает гибель процесса, и потери бы не
-  возникло. Примитив проверен на эталоне: запись с `fsync` до отметки сохраняется, запись
-  после отметки исчезает, итоговая ФС проходит `fsck` чисто (реплей-парсер — `harness/replay_log.py`,
-  чистый stdlib, без внешнего кода).
+- **Network partition.** Clean bidirectional packet drop between node groups, `iptables`
+  inside each container's network namespace (`nsenter`). The host stays connected to
+  *every* node — modelling clients stranded on both sides of the split — and the host
+  firewall is untouched.
+- **Process crash.** `docker kill -SIGKILL`.
+- **Power loss** (durability tests). `dm-log-writes`: the kernel logs every block write
+  and every flush/FUA (`fsync`) boundary; the log is **replayed up to a mark at the crash
+  instant**, reconstructing exactly the on-disk state a power cut would leave. Data that
+  never reached the block layer (e.g. the un-`fsync`'d AOF tail in the page cache) is
+  absent from the log and therefore from the replayed image. **`kill -9` is unfit for
+  durability claims**: the page cache survives process death and no loss would show. The
+  primitive is validated on a reference workload: an `fsync`'d write before the mark
+  survives, a write after it is gone, the replayed filesystem passes `fsck`
+  ([`harness/replay_log.py`](harness/replay_log.py), pure stdlib).
 
-«Подтверждено» = операция вернула клиенту успех. Каждый прогон сохраняет полную историю
-операций, журнал событий nemesis, финальное состояние и `summary.json` в `results/<...>/`.
+"Acked" = the operation returned success to the client. Every run stores the full
+operation history, the nemesis event log, the final state and `summary.json` under
+`results/<...>/`.
 
 ---
 
-## 3. Класс отказов 1 — failover / split-brain
+## 3. Failure class 1 — failover / split-brain
 
-Топология Redis: 1 master + 2 реплики + 3 Sentinel (кворум 2); консенсус-хранилища — кластеры
-из трёх узлов, Consul — с производственным `raft_multiplier = 1` (см. §6). Сценарий: изолируем
-текущего лидера, кластер выбирает нового, лечим разрыв, читаем. Для всех СУБД — один и тот же
-nemesis. Таблицы здесь и ниже генерируются `analysis/tables.sh` из `results/*/summary.json`.
-Столбец «acked in partition» — записи, подтверждённые внутри окна разделения: для
-консенсус-хранилищ это измеренное по операциям доказательство, что сторона большинства
-переизбрала лидера и продолжила обслуживание; столбец «failover» — в скольких прогонах
-переизбрание зафиксировал и контрольный опрос лидера.
+Redis topology: 1 master + 2 replicas + 3 Sentinels (quorum 2). The consensus stores run
+3-node clusters; Consul with the production `raft_multiplier = 1` (§6). Scenario: isolate
+the current leader, let the cluster elect a new one, heal, read. One nemesis for every
+store. The column `acked in partition` counts writes acknowledged inside the partition
+window: for the consensus stores it is the per-operation evidence that the majority side
+elected a leader and kept serving; `failover` reports in how many runs the control-plane
+leader query confirmed re-election as well.
 
 |     store      | runs | acked (mean) | lost acked (mean) | lost min..max | loss rate | acked in partition | failover |
 |----------------|-----:|-------------:|------------------:|---------------|-----------|-------------------:|----------|
@@ -92,34 +92,33 @@ nemesis. Таблицы здесь и ниже генерируются `analysi
 | etcd           | 3    | 10144        | 0                 | 0..0          | 0.0%      | 2559               | 3/3      |
 | consul         | 3    | 2064         | 0                 | 0..0          | 0.0%      | 452                | 3/3      |
 
-**Что это значит.**
+What the numbers say:
 
-- **Redis теряет ~35 % подтверждённого.** Асинхронная репликация: master подтверждает запись
-  до того, как она дойдёт до реплики. При разделении Sentinel повышает реплику; «свергнутый»
-  master продолжает принимать и подтверждать записи всё время, **пока Sentinel не
-  переконфигурирует его в реплику**, после чего full resync с нового лидера **выбрасывает все
-  эти записи** — все они были подтверждены клиентам.
-- **Теряют оба типа клиентов.** Потери делятся на «застрявших» на старом мастере (классический
-  split-brain) и — что важнее — на клиентов, которые *корректно следуют за Sentinel*: в типовом
-  прогоне ~11 000 потерянных записей принадлежат именно follow-the-leader клиентам, потерявшим
-  данные в окне, пока Sentinel ещё не объявил новый мастер. Дефект бьёт и по «правильным» клиентам.
-- **`min-replicas-to-write 1` сокращает только хвост потерь после heal.** Итог — ~29 400
-  вместо ~45 000, но пофазная разбивка ниже показывает, откуда взялась разница: в окне
-  разделения потери те же, что у дефолта (~24 200 против ~24 100), потому что master
-  продолжает подтверждать, пока по `min-replicas-max-lag` не обнаружит отсутствие реплик.
-  Обнаружив — отказывает в записи (отсюда рост отклонённых операций), и хвост после heal
-  сжимается с ~18 700 до ~3 000, последняя потеря — через 1,8 с после heal вместо 10,9 с.
-  Это сокращение длительности, а не гарантия.
-- **Valkey и KeyDB теряют столько же.** Дефект архитектурный (асинхронная репликация +
-  оптимистичное подтверждение), а не «баг старого Redis», который чинит форк.
-- **etcd / ZooKeeper / Consul — ноль потерь при подтверждённом переизбрании.** Клиент,
-  привязанный к изолированному старому лидеру, не может зафиксировать запись без кворума →
-  запись **не подтверждается** (это *отклонённая*, а не *потерянная* операция). Сторона
-  большинства продолжает обслуживание: в среднем 2 559 (etcd), 1 714 (zookeeper) и 452
-  (consul) подтверждённых записей внутри окна разделения, переизбрание — в 3 прогонах из 3
-  у каждого.
+- **Redis loses ~35% of what it acknowledged.** Replication is asynchronous: the master
+  acks before a replica has the write. During the partition Sentinel promotes a replica;
+  the deposed master keeps accepting and acking writes **until Sentinel reconfigures it
+  into a replica**, at which point a full resync from the new leader **discards all of
+  them** — every one acknowledged to a client.
+- **Both client types lose.** Losses split between clients stranded on the old master
+  (classic split-brain) and clients that *correctly follow Sentinel*: in a typical run
+  ~11,000 lost writes belong to follow-the-leader clients, written before Sentinel had
+  announced the new master. The defect reaches well-behaved clients.
+- **`min-replicas-to-write 1` shrinks only the post-heal tail.** Total loss drops to
+  ~29,400 from ~45,000, and the phase split below shows where: losses inside the
+  partition window match the default (~24,200 vs ~24,100), because the master keeps
+  acking until `min-replicas-max-lag` detects the replicas are gone. Once it does, it
+  refuses writes (hence the higher failed-op count) and the post-heal tail shrinks from
+  ~18,700 to ~3,000, the last loss at +1.8 s after heal instead of +10.9 s. A shorter
+  window, not a guarantee.
+- **Valkey and KeyDB lose the same.** The loss is architectural — asynchronous
+  replication plus optimistic acknowledgement — not an old-Redis bug a fork fixes.
+- **etcd / ZooKeeper / Consul lose zero, with re-election confirmed.** A client pinned to
+  the isolated old leader cannot commit without quorum, so the write is **never
+  acknowledged** — a *failed* op, not a *lost* one. The majority side keeps serving:
+  on average 2,559 (etcd), 1,714 (zookeeper) and 452 (consul) acks inside the partition
+  window, re-election in 3 runs of 3 for each.
 
-Куда именно падают потери Redis, показывает разбивка по фазам (среднее по прогонам):
+Where the Redis losses fall, by phase (mean per run):
 
 |     store      | lost before partition | lost in partition | lost after heal | last loss after heal, s |
 |----------------|----------------------:|------------------:|----------------:|------------------------:|
@@ -128,19 +127,19 @@ nemesis. Таблицы здесь и ниже генерируются `analysi
 | redis          | 2187                  | 24085             | 18665           | 10.9                    |
 | keydb          | 2201                  | 24072             | 18570           | 10.8                    |
 
-Потери начинаются **до отказа**: ~2 200 записей, подтверждённых за ~0,4 с до разрыва, гибнут
-из-за репликационного лага — master ответил `OK`, реплики этих данных ещё не получили. Дальше
-~24 000 в самом окне разделения и ~18 700 **после его устранения**, вплоть до +11 с:
-устаревший master подтверждает обречённые записи своих «привязанных» клиентов, пока Sentinel
-не переконфигурирует его в реплику.
+Loss begins **before the fault**: ~2,200 writes acked up to ~0.4 s before the partition
+die to replication lag — the master answered `OK`, the replicas never received the data.
+Then ~24,000 inside the partition window and ~18,700 **after it healed**, up to +11 s:
+the stale master keeps acknowledging doomed writes from its pinned clients until
+Sentinel reconfigures it into a replica.
 
 ---
 
-## 4. Класс отказов 2 — крах узла / потеря питания
+## 4. Failure class 2 — node crash / power loss
 
-Один узел, каталог данных на устройстве `dm-log-writes`. Пишем поток уникальных членов,
-ставим отметку и `kill -9` (без штатного завершения и лишнего `fsync`), проигрываем лог до
-отметки, поднимаем новый экземпляр на восстановленном образе, считаем выживших.
+One node, data directory on a `dm-log-writes` device. Write a stream of unique members,
+place a mark and `kill -9` (no clean shutdown, no extra `fsync`), replay the log to the
+mark, start a fresh instance on the reconstructed image, count survivors.
 
 |  store/config  | runs | acked pre-crash | survivors | lost acked (mean) | lost min..max  | ≈ seconds lost | ops/s |
 |----------------|-----:|----------------:|----------:|------------------:|----------------|---------------:|------:|
@@ -149,114 +148,116 @@ nemesis. Таблицы здесь и ниже генерируются `analysi
 | redis/always   | 3    | 2781            | 2783      | 0                 | 0..0           | 0.0            | 232   |
 | etcd/wal       | 3    | 4694            | 4699      | 0                 | 0..0           | 0.0            | 391   |
 
-У `redis/always` и `etcd/wal` выживших на 2–5 больше, чем подтверждённых: записи,
-подтверждённые в короткой паузе между отметкой и `kill -9`, в «acked pre-crash» не входят,
-но на диск попасть успели — консервативность в ту же сторону, что и весь примитив.
+For `redis/always` and `etcd/wal` survivors exceed the acked count by 2–5: writes
+acknowledged in the short gap between the mark and `kill -9` are excluded from
+"acked pre-crash" but did reach the disk — conservative in the same direction as the
+primitive itself.
 
-**Что это значит.**
+What the numbers say:
 
-- **`everysec` (фактически дефолт долговечности) теряет ~0,5 с подтверждённых записей.**
-  Redis фсинкает AOF раз в секунду; всё, что подтверждено между фсинками, живёт в page cache и
-  гибнет при потере питания. ~8 400 подтверждённых записей исчезли; разброс по прогонам
-  5 257..10 312 (0,30–0,58 с) — момент краха попадает в случайную точку секундного цикла
-  fsync.
-- **`always` безопасен, но в ~77× медленнее** (232 против 17 800 оп/с). Это цена настоящей
-  долговечности у Redis.
-- **RDB без снапшота теряет 100 %.** За короткое окно снапшот не успевает — на восстановлении
-  теряется *всё* подтверждённое.
-- **etcd — ноль потерь**, потому что фсинкает WAL до подтверждения записи (391 оп/с — снова
-  цена долговечности).
-
----
-
-## 5. Честное сравнение: контракт подтверждения
-
-«У других нет этой проблемы» означает строго: **при той же модели отказов они не теряют
-подтверждённых записей.** Механизм — не магия:
-
-- **Они отказываются подтверждать то, что не могут безопасно зафиксировать.** Записи,
-  адресованные изолированному старому лидеру, **отклоняются** (растёт счётчик `failed_ops`), а
-  не теряются. Redis же подтверждает оптимистично.
-- **«Неопределённые» записи идут в безопасную сторону.** У etcd/Consul небольшое число операций
-  завершилось тайм-аутом у клиента, но фактически было зафиксировано (`failed_but_present`):
-  клиент увидел ошибку на успешной записи — *ложноотрицательный* результат. Это противоположность
-  потери и лечится идемпотентным повтором; подтверждённая запись не теряется **никогда**.
-- **Оговорка «яблоки против апельсинов».** Redis — AP-хранилище, оптимизированное под задержку;
-  etcd/ZooKeeper/Consul — CP-системы координации, оптимизированные под безопасность. Сравнение
-  честно *для проверяемого свойства* (переживает ли долговечная подтверждённая запись один
-  отказ), но это не утверждение о взаимозаменяемости. Цена безопасности — пропускная способность:
-  в одном и том же окне консенсус-СУБД обрабатывают на 1–2 порядка меньше операций (столбцы
-  «acked (mean)» и «ops/s»).
+- **`everysec` (the de-facto durability default) loses ~0.5 s of acknowledged writes.**
+  Redis `fsync`s the AOF once per second; everything acked between fsyncs lives in the
+  page cache and dies with the power. ~8,400 acked writes vanished; the per-run spread
+  5,257..10,312 (0.30–0.58 s) is the crash instant landing at a random point of the
+  one-second fsync cycle.
+- **`always` is safe and ~77× slower** (232 vs 17,802 ops/s). The price of actual
+  durability in Redis.
+- **RDB with no snapshot loses 100%.** No snapshot fires within a short window, so
+  recovery restores nothing — every acknowledged write is gone.
+- **etcd loses zero** because it `fsync`s the WAL before acknowledging (391 ops/s —
+  the same durability price).
 
 ---
 
-## 6. Оговорки и угрозы валидности
+## 5. The acknowledgement contract
 
-- **Один бокс, контейнеры.** Сетевое разделение — чистый разрыв на уровне netns; оно точно
-  моделирует протокольный отказ, но не асимметричные/частичные разрывы и не задержку пакетов
-  (расширяемо через `tc/netem`).
-- **Примитив краха консервативен.** Реплей до отметки = состояние *блочного устройства* в момент
-  краха; есть и строгий режим `--upto last-flush` (до последней границы `fsync`). Ленивая отложенная
-  запись Linux гарантирует, что неотфсинканный хвост `everysec` действительно отсутствует на
-  блочном уровне — потеря не «подыграна».
-- **Пропускная способность — не бенчмарк.** Абсолютные оп/с зависят от клиента на Python; важны
-  не они, а метрика *потерь* и порядковые соотношения (`always`/`everysec`, etcd/Redis) как
-  индикатор цены безопасности.
-- **Переизбрание измеряется операциями, а не флагом.** Столбец «acked in partition» считается
-  из истории операций каждого прогона; контрольный опрос лидера («failover», N/M прогонов) —
-  один снимок в конце окна и сам по себе доказательством не является.
-- **Consul и ZooKeeper перегнаны; первоначальные серии отброшены** (видно по `run_all.log` и
-  истории git). Consul с дефолтным `raft_multiplier = 5` — значением, рассчитанным на
-  разработку, — не переизбирает лидера за 9-секундный разрыв: ноль подтверждений в окне во
-  всех прогонах при тех же нулевых потерях;
-  серия в `results/` снята с производственным `raft_multiplier = 1`. У ZooKeeper kazoo-сессия,
-  погибшая вместе со старым лидером, не пересоздавалась, и писатели молчали до конца прогона;
-  после починки клиента сторона большинства подтверждает ~1 700 записей в окне. Обе замены
-  меняют только наблюдаемость переизбрания: потери и до, и после — ноль.
-- **Доля потерь зависит от формы прогона.** 35 % — это ~45 000 потерь при 8 с разрыва в
-  ~26-секундном прогоне; растяни прогон — процент упадёт, потери останутся. Инварианты —
-  абсолютная потеря, её привязка к фазам и механизм.
-- **Тайминги не полностью идентичны.** ZooKeeper и Consul получают разрыв на 6-й секунде на
-  9 с (медленный старт ансамбля), остальные — на 5-й на 8 с; писатели везде одни и те же
-  (2 привязанных + 4 следующих за лидером).
-- **Версии:** redis 7.4, valkey 8, keydb 6.3.4, etcd 3.5.17, zookeeper 3.9, consul 1.20
-  (`raft_multiplier = 1`).
+"Other stores don't have this problem" means, precisely: **under the same fault model
+they lose zero acknowledged writes.** The mechanism:
+
+- **They refuse to acknowledge what they cannot durably commit.** Writes addressed to
+  the isolated old leader are **rejected** (the `failed_ops` counter grows), not lost.
+  Redis acknowledges optimistically.
+- **Indeterminate writes fail toward safety.** A few etcd/Consul operations timed out at
+  the client yet were in fact committed (`failed_but_present`): the client saw an error
+  on a successful write — a *false negative*. The opposite of loss, repairable by an
+  idempotent retry; an acknowledged write is never lost.
+- **The apples-to-oranges caveat.** Redis is an AP-leaning, latency-optimised store;
+  etcd/ZooKeeper/Consul are CP coordination stores. The comparison is fair *for the
+  property under test* — whether a durably acknowledged write survives one fault — not a
+  claim of interchangeability. The price of the contract is throughput: in the same
+  window the consensus stores process 1–2 orders of magnitude fewer operations (columns
+  "acked (mean)" and "ops/s").
 
 ---
 
-## 7. Воспроизведение
+## 6. Threats to validity
+
+- **One box, containers.** The partition is a clean netns-level cut; it models the
+  protocol-level fault exactly, but not asymmetric/partial splits or packet delay
+  (extensible via `tc/netem`).
+- **The crash primitive is conservative.** Replay-to-mark = the *block device* state at
+  the crash instant; the stricter `--upto last-flush` mode (up to the last `fsync`
+  boundary) also exists. Linux's lazy writeback guarantees the un-`fsync`'d `everysec`
+  tail is genuinely absent at the block level — the loss is not staged.
+- **Throughput here is not a benchmark.** Absolute ops/s depend on the Python client;
+  the loss metric and the order-of-magnitude ratios (`always`/`everysec`, etcd/Redis)
+  are what matter, as the price-of-safety indicator.
+- **Re-election is measured by operations, not by a flag.** `acked in partition` is
+  computed from each run's operation history; the control-plane leader query
+  (`failover`, N/M runs) is a single snapshot at the end of the window and is not, by
+  itself, evidence.
+- **Consul and ZooKeeper were re-run; the initial series were discarded** (visible in
+  `run_all.log` and the git history). Consul with the default `raft_multiplier = 5` — a
+  value sized for development — does not elect a leader within a 9 s partition: zero
+  in-window acks in every run, with the same zero losses; the series in `results/` uses
+  the production `raft_multiplier = 1`. The ZooKeeper kazoo session that died with the
+  old leader was never recreated, so writers stayed silent to the end of the run; with
+  the client fixed, the majority side acks ~1,700 writes per window. Both replacements
+  change only the observability of re-election: losses are zero before and after.
+- **Loss rate depends on run shape.** 35% is ~45,000 losses with an 8 s partition in a
+  ~26 s run; stretch the run and the percentage drops while the losses stay. The
+  invariants are the absolute loss, its phase attribution, and the mechanism.
+- **Timings are not fully identical.** ZooKeeper and Consul get the partition at the
+  6 s mark for 9 s (slower ensemble start-up); the rest at 5 s for 8 s. Writers are the
+  same everywhere (2 pinned + 4 leader-following).
+- **Versions:** redis 7.4, valkey 8, keydb 6.3.4, etcd 3.5.17, zookeeper 3.9,
+  consul 1.20 (`raft_multiplier = 1`).
+
+---
+
+## 7. Reproducing
 
 ```bash
-# на Linux-боксе (Docker, iptables, nsenter, device-mapper, passwordless sudo)
+# on the Linux box (Docker, iptables, nsenter, device-mapper, passwordless sudo)
 cd ~/Github/redis-failure-mode
-bash scripts/setup_box.sh all          # venv, зависимости, kernel-модули, образы
+bash scripts/setup_box.sh all          # venv, deps, kernel modules, images
 source .venv/bin/activate
 
-# один сценарий failover
+# one failover scenario
 python -m harness.runner --store redis  --pinned 2 --routed 4 --partition-secs 8
 python -m harness.runner --store etcd   --pinned 2 --routed 4 --partition-secs 8
 
-# один сценарий потери питания
+# one power-loss scenario
 python -m harness.crash_runner --store redis --config everysec --duration 12
 python -m harness.crash_runner --store redis --config always   --duration 12
 
-# полный пакет (все хранилища × все сценарии × повторы) + агрегация
+# the full batch (all stores × all scenarios × repeats) + aggregation
 bash scripts/run_all.sh 3
-bash analysis/tables.sh                # -> results/analysis/tables.md (нужен duckdb CLI)
+bash analysis/tables.sh                # -> results/analysis/tables.md (needs duckdb CLI)
 ```
 
-## 8. Артефакты
+## 8. Artifacts
 
 ```
 harness/        lab.py, nemesis.py, workload.py, checker.py, runner.py,
                 crash_runner.py, replay_log.py, adapters/{redis_sentinel,etcd,consul,zookeeper}.py
 scripts/        setup_box.sh, crashdev.sh (device-mapper), run_all.sh
-analysis/       tables.sh (duckdb-агрегация summary.json → tables.md)
+analysis/       tables.sh (duckdb aggregation: summary.json -> tables.md)
 results/        per-run summary.json + config.json + events.jsonl + final_state.json
-                (история операций history.jsonl.gz — на диске, вне git)
+                (op histories history.jsonl.gz stay on disk, out of git)
 results/analysis/  tables.md
 ```
 
-**Расширение на новое хранилище** — реализовать `StoreAdapter` (`harness/adapters/base.py`):
-жизненный цикл кластера, `leader()`, и пару `make_writer`/`make_reader` для модели множества.
-Nemesis и чекер уже работают с любым адаптером.
+**Adding a store** = implementing `StoreAdapter` ([harness/adapters/base.py](harness/adapters/base.py)):
+cluster lifecycle, `leader()`, and a `make_writer`/`make_reader` pair for the set model.
+The nemesis and the checker already work with any adapter.
