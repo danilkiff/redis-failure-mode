@@ -1,0 +1,10 @@
+{
+  "store": "redis",
+  "config": "everysec",
+  "duration": 12.0,
+  "writers": 6,
+  "data_mb": 1024,
+  "log_mb": 4096,
+  "upto": "mark",
+  "results_dir": "results"
+}

@@ -1,0 +1,13 @@
+{"t": 1781084080.069, "kind": "partition", "detail": "zk-2  |  zk-1,zk-3"}
+{"t": 1781084089.2493, "kind": "heal", "detail": ""}
+{"t": 1781084071.0574, "kind": "log", "detail": "scenario=zookeeper-failover-default outdir=results/20260610-123431-zookeeper-failover-default"}
+{"t": 1781084071.0868, "kind": "log", "detail": "starting cluster ..."}
+{"t": 1781084073.6926, "kind": "log", "detail": "cluster ready"}
+{"t": 1781084073.719, "kind": "log", "detail": "initial leader = zk-2 @ 172.30.0.11"}
+{"t": 1781084073.7213, "kind": "log", "detail": "[workload] 2 pinned (-> zk-2) + 4 routed writers"}
+{"t": 1781084079.7216, "kind": "log", "detail": ">>> isolating leader zk-2"}
+{"t": 1781084080.069, "kind": "log", "detail": "[nemesis] partition: zk-2  |  zk-1,zk-3"}
+{"t": 1781084089.1087, "kind": "log", "detail": "leader during partition (per control plane) = zk-3 (was zk-2)"}
+{"t": 1781084089.1087, "kind": "log", "detail": ">>> healing partition"}
+{"t": 1781084089.2493, "kind": "log", "detail": "[nemesis] healed"}
+{"t": 1781084099.2506, "kind": "log", "detail": "[workload] stopped; 94382 ops recorded"}

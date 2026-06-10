@@ -1,0 +1,31 @@
+{
+  "scenario": "redis-crash-everysec",
+  "store": "redis",
+  "config": "everysec",
+  "upto": "mark",
+  "acked_total": 213137,
+  "acked_before_crash": 212303,
+  "survivors": 202568,
+  "lost_acked_writes": 9735,
+  "loss_rate": 0.0459,
+  "throughput_ops_s": 17690.6,
+  "est_seconds_lost": 0.55,
+  "write_window_s": 12.0,
+  "lost_sample": [
+    "w0-33652",
+    "w0-33653",
+    "w0-33654",
+    "w0-33655",
+    "w0-33656",
+    "w0-33657",
+    "w0-33658",
+    "w0-33659",
+    "w0-33660",
+    "w0-33661",
+    "w0-33662",
+    "w0-33663",
+    "w0-33664",
+    "w0-33665",
+    "w0-33666"
+  ]
+}

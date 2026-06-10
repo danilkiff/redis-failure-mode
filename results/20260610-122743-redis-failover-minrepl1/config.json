@@ -1,0 +1,15 @@
+{
+  "store": "redis",
+  "variant": "minrepl1",
+  "min_replicas": 1,
+  "key": "theset",
+  "pinned": 2,
+  "routed": 4,
+  "rate_ms": 1.0,
+  "partition_after": 5.0,
+  "partition_secs": 8.0,
+  "post_heal_settle": 12.0,
+  "ready_timeout": 60.0,
+  "results_dir": "results",
+  "keep": false
+}

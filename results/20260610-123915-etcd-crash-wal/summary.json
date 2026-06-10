@@ -1,0 +1,15 @@
+{
+  "scenario": "etcd-crash-wal",
+  "store": "etcd",
+  "config": "wal",
+  "upto": "mark",
+  "acked_total": 4746,
+  "acked_before_crash": 4734,
+  "survivors": 4739,
+  "lost_acked_writes": 0,
+  "loss_rate": 0.0,
+  "throughput_ops_s": 394.8,
+  "est_seconds_lost": 0.0,
+  "write_window_s": 11.99,
+  "lost_sample": []
+}

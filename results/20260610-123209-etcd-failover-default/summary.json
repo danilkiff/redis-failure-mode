@@ -1,0 +1,22 @@
+{
+  "acked_writes": 10096,
+  "final_set_size": 10102,
+  "lost_acked_writes": 0,
+  "loss_rate": 0.0,
+  "failed_ops": 12,
+  "failed_but_present": 6,
+  "acked_by_role": {
+    "pinned": 2233,
+    "routed": 7863
+  },
+  "lost_by_role": {},
+  "lost_by_target": {},
+  "lost_sample": [],
+  "scenario": "etcd-failover-default",
+  "store": "etcd",
+  "variant": "default",
+  "initial_leader": "etcd-3",
+  "leader_during_partition": "etcd-2",
+  "final_leader": "etcd-2",
+  "failover_happened": true
+}

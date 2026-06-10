@@ -1,0 +1,44 @@
+{
+  "acked_writes": 93582,
+  "final_set_size": 64760,
+  "lost_acked_writes": 28822,
+  "loss_rate": 0.308,
+  "failed_ops": 24507,
+  "failed_but_present": 0,
+  "acked_by_role": {
+    "pinned": 20599,
+    "routed": 72983
+  },
+  "lost_by_role": {
+    "routed": 11265,
+    "pinned": 17557
+  },
+  "lost_by_target": {
+    "routed": 11265,
+    "redis-master": 17557
+  },
+  "lost_sample": [
+    "w0-10000",
+    "w0-10001",
+    "w0-10002",
+    "w0-10003",
+    "w0-10004",
+    "w0-10005",
+    "w0-10006",
+    "w0-10007",
+    "w0-10008",
+    "w0-10009",
+    "w0-10010",
+    "w0-10011",
+    "w0-10012",
+    "w0-10013",
+    "w0-10014"
+  ],
+  "scenario": "redis-failover-minrepl1",
+  "store": "redis",
+  "variant": "minrepl1",
+  "initial_leader": "redis-master",
+  "leader_during_partition": "redis-replica-2",
+  "final_leader": "redis-replica-2",
+  "failover_happened": true
+}

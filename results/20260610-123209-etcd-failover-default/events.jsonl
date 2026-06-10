@@ -1,0 +1,13 @@
+{"t": 1781083936.5257, "kind": "partition", "detail": "etcd-3  |  etcd-1,etcd-2"}
+{"t": 1781083944.709, "kind": "heal", "detail": ""}
+{"t": 1781083929.7455, "kind": "log", "detail": "scenario=etcd-failover-default outdir=results/20260610-123209-etcd-failover-default"}
+{"t": 1781083929.7728, "kind": "log", "detail": "starting cluster ..."}
+{"t": 1781083931.1519, "kind": "log", "detail": "cluster ready"}
+{"t": 1781083931.1674, "kind": "log", "detail": "initial leader = etcd-3 @ 172.30.0.12"}
+{"t": 1781083931.17, "kind": "log", "detail": "[workload] 2 pinned (-> etcd-3) + 4 routed writers"}
+{"t": 1781083936.1701, "kind": "log", "detail": ">>> isolating leader etcd-3"}
+{"t": 1781083936.5257, "kind": "log", "detail": "[nemesis] partition: etcd-3  |  etcd-1,etcd-2"}
+{"t": 1781083944.5429, "kind": "log", "detail": "leader during partition (per control plane) = etcd-2 (was etcd-3)"}
+{"t": 1781083944.5429, "kind": "log", "detail": ">>> healing partition"}
+{"t": 1781083944.7091, "kind": "log", "detail": "[nemesis] healed"}
+{"t": 1781083956.7182, "kind": "log", "detail": "[workload] stopped; 10108 ops recorded"}

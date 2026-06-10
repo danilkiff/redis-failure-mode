@@ -1,0 +1,13 @@
+{"t": 1781083671.6208, "kind": "partition", "detail": "redis-master  |  redis-replica-1,redis-replica-2,redis-sentinel-1,redis-sentinel-2,redis-sentinel-3"}
+{"t": 1781083679.951, "kind": "heal", "detail": ""}
+{"t": 1781083663.9407, "kind": "log", "detail": "scenario=redis-failover-minrepl1 outdir=results/20260610-122743-redis-failover-minrepl1"}
+{"t": 1781083663.9667, "kind": "log", "detail": "starting cluster ..."}
+{"t": 1781083665.8709, "kind": "log", "detail": "cluster ready"}
+{"t": 1781083665.8841, "kind": "log", "detail": "initial leader = redis-master @ 172.30.0.10"}
+{"t": 1781083665.8858, "kind": "log", "detail": "[workload] 2 pinned (-> redis-master) + 4 routed writers"}
+{"t": 1781083670.886, "kind": "log", "detail": ">>> isolating leader redis-master"}
+{"t": 1781083671.6208, "kind": "log", "detail": "[nemesis] partition: redis-master  |  redis-replica-1,redis-replica-2,redis-sentinel-1,redis-sentinel-2,redis-sentinel-3"}
+{"t": 1781083679.6335, "kind": "log", "detail": "leader during partition (per control plane) = redis-replica-2 (was redis-master)"}
+{"t": 1781083679.6335, "kind": "log", "detail": ">>> healing partition"}
+{"t": 1781083679.9511, "kind": "log", "detail": "[nemesis] healed"}
+{"t": 1781083691.9526, "kind": "log", "detail": "[workload] stopped; 118089 ops recorded"}

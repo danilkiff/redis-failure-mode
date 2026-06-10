@@ -1,0 +1,31 @@
+{
+  "scenario": "redis-crash-rdb",
+  "store": "redis",
+  "config": "rdb",
+  "upto": "mark",
+  "acked_total": 216118,
+  "acked_before_crash": 215114,
+  "survivors": 0,
+  "lost_acked_writes": 215114,
+  "loss_rate": 1.0,
+  "throughput_ops_s": 17925.6,
+  "est_seconds_lost": 12.0,
+  "write_window_s": 12.0,
+  "lost_sample": [
+    "w0-0",
+    "w0-1",
+    "w0-10",
+    "w0-100",
+    "w0-1000",
+    "w0-10000",
+    "w0-10001",
+    "w0-10002",
+    "w0-10003",
+    "w0-10004",
+    "w0-10005",
+    "w0-10006",
+    "w0-10007",
+    "w0-10008",
+    "w0-10009"
+  ]
+}

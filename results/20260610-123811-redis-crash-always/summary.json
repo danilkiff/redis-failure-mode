@@ -1,0 +1,15 @@
+{
+  "scenario": "redis-crash-always",
+  "store": "redis",
+  "config": "always",
+  "upto": "mark",
+  "acked_total": 2779,
+  "acked_before_crash": 2767,
+  "survivors": 2770,
+  "lost_acked_writes": 0,
+  "loss_rate": 0.0,
+  "throughput_ops_s": 230.8,
+  "est_seconds_lost": 0.0,
+  "write_window_s": 11.99,
+  "lost_sample": []
+}

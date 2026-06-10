@@ -1,0 +1,22 @@
+{
+  "acked_writes": 3981,
+  "final_set_size": 3987,
+  "lost_acked_writes": 0,
+  "loss_rate": 0.0,
+  "failed_ops": 85290,
+  "failed_but_present": 6,
+  "acked_by_role": {
+    "pinned": 1360,
+    "routed": 2621
+  },
+  "lost_by_role": {},
+  "lost_by_target": {},
+  "lost_sample": [],
+  "scenario": "zookeeper-failover-default",
+  "store": "zookeeper",
+  "variant": "default",
+  "initial_leader": "zk-2",
+  "leader_during_partition": "zk-3",
+  "final_leader": "zk-3",
+  "failover_happened": true
+}
