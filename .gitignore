@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# raw op histories are large and regenerable; the committed snapshots are gzipped
+results/**/history.jsonl
