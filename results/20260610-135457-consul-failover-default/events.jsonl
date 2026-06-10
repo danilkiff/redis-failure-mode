@@ -1,0 +1,13 @@
+{"t": 1781088906.8168, "kind": "partition", "detail": "consul-1  |  consul-2,consul-3"}
+{"t": 1781088916.0178, "kind": "heal", "detail": ""}
+{"t": 1781088897.9784, "kind": "log", "detail": "scenario=consul-failover-default outdir=results/20260610-135457-consul-failover-default"}
+{"t": 1781088898.0049, "kind": "log", "detail": "starting cluster ..."}
+{"t": 1781088900.453, "kind": "log", "detail": "cluster ready"}
+{"t": 1781088900.492, "kind": "log", "detail": "initial leader = consul-1 @ 172.30.0.10"}
+{"t": 1781088900.4945, "kind": "log", "detail": "[workload] 2 pinned (-> consul-1) + 4 routed writers"}
+{"t": 1781088906.4945, "kind": "log", "detail": ">>> isolating leader consul-1"}
+{"t": 1781088906.8169, "kind": "log", "detail": "[nemesis] partition: consul-1  |  consul-2,consul-3"}
+{"t": 1781088915.8569, "kind": "log", "detail": "leader during partition (per control plane) = consul-3 (was consul-1)"}
+{"t": 1781088915.8569, "kind": "log", "detail": ">>> healing partition"}
+{"t": 1781088916.0178, "kind": "log", "detail": "[nemesis] healed"}
+{"t": 1781088929.9453, "kind": "log", "detail": "[workload] stopped; 7187 ops recorded"}

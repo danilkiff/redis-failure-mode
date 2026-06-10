@@ -4,7 +4,7 @@
   "min_replicas": 0,
   "key": "theset",
   "pinned": 2,
-  "routed": 6,
+  "routed": 4,
   "rate_ms": 1.0,
   "partition_after": 6.0,
   "partition_secs": 9.0,

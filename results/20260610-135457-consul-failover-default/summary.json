@@ -1,0 +1,27 @@
+{
+  "acked_writes": 2007,
+  "final_set_size": 2010,
+  "lost_acked_writes": 0,
+  "loss_rate": 0.0,
+  "failed_ops": 5180,
+  "failed_but_present": 3,
+  "acked_by_role": {
+    "pinned": 243,
+    "routed": 1764
+  },
+  "lost_by_role": {},
+  "lost_by_target": {},
+  "acked_in_partition_window": 450,
+  "lost_pre_partition": 0,
+  "lost_in_partition": 0,
+  "lost_post_heal": 0,
+  "last_loss_after_heal_s": null,
+  "lost_sample": [],
+  "scenario": "consul-failover-default",
+  "store": "consul",
+  "variant": "default",
+  "initial_leader": "consul-1",
+  "leader_during_partition": "consul-3",
+  "final_leader": "consul-3",
+  "failover_happened": true
+}
