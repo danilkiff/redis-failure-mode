@@ -114,7 +114,10 @@ def main():
 
         final_master = adapter.leader()
         final_set = adapter.make_reader().read_set(args.key)
-        summary = checker.analyze(wl.records, final_set)
+        t_partition = next((t for t, k, _ in nem.events if k == "partition"), None)
+        t_heal = next((t for t, k, _ in reversed(nem.events) if k == "heal"), None)
+        summary = checker.analyze(wl.records, final_set,
+                                  t_partition=t_partition, t_heal=t_heal)
         summary.update({
             "scenario": scenario,
             "store": adapter.name,
